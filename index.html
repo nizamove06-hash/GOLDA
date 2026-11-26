@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="midnight">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <title>Таймер уроков</title>
+
+  <!-- Тема и заставка применяются до отрисовки, чтобы не было мигания -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      try {
+        var s = JSON.parse(localStorage.getItem('lessonTimer.settings.v1')) || {};
+        if (s.theme) d.setAttribute('data-theme', s.theme);
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (s.intro !== false && !reduce) d.classList.add('intro');
+      } catch (e) { d.classList.add('intro'); }
+      // страховка: если что-то пошло не так, страница всё равно появится
+      setTimeout(function () { d.classList.add('ready'); }, 5000);
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito:wght@400;600;700&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Заставка -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="splash-ring">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
+              <stop class="g1" offset="0%"/>
+              <stop class="g2" offset="100%"/>
+            </linearGradient>
+          </defs>
+          <circle class="sp-track" cx="60" cy="60" r="52"/>
+          <g transform="rotate(-90 60 60)">
+            <circle class="sp-arc" cx="60" cy="60" r="52"/>
+          </g>
+          <line class="sp-hand hr" x1="60" y1="60" x2="60" y2="41"/>
+          <line class="sp-hand min" x1="60" y1="60" x2="60" y2="28"/>
+          <circle class="sp-dot" cx="60" cy="60" r="4"/>
+        </svg>
+      </div>
+      <div class="splash-title"><span>Таймер</span><span>уроков</span></div>
+      <div class="splash-sub">Считаем минуты до звонка…</div>
+      <div class="splash-bar"><i></i></div>
+    </div>
+  </div>
+
+  <!-- Слои эффектов -->
+  <div class="flash" id="flash" aria-hidden="true"></div>
+  <div class="fx" id="fx" aria-hidden="true"></div>
+  <div class="alert" id="alert" aria-live="polite">
+    <div class="alert-card">
+      <div class="alert-emoji" id="alertEmoji"></div>
+      <div class="alert-title" id="alertTitle"></div>
+      <div class="alert-sub" id="alertSub"></div>
+    </div>
+  </div>
+
+  <!-- Фон -->
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="bg-image" id="bgImage"></div>
+    <div class="bg-dim" id="bgDim"></div>
+  </div>
+
+  <main class="app">
+    <header class="top">
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="actions">
+        <button class="icon-btn" id="fsBtn" title="Полный экран" aria-label="Полный экран">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <button class="icon-btn" id="openSettings" title="Настройки" aria-label="Настройки">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Главный таймер -->
+      <section class="card hero" id="hero" data-state="lesson">
+        <div class="status" id="status">Загрузка…</div>
+
+        <div class="ring">
+          <svg viewBox="0 0 280 280" aria-hidden="true">
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+                <stop class="g1" offset="0%"/>
+                <stop class="g2" offset="100%"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-track" cx="140" cy="140" r="124"/>
+            <circle class="ring-fg" id="ringFg" cx="140" cy="140" r="124"/>
+          </svg>
+          <div class="ring-center">
+            <div class="timer" id="timer" aria-live="off"></div>
+            <div class="ring-label" id="ringLabel"></div>
+          </div>
+        </div>
+
+        <div class="sub" id="sub"></div>
+      </section>
+
+      <!-- Расписание -->
+      <section class="card schedule">
+        <h2>Расписание на сегодня</h2>
+        <ul id="list" class="list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- Затемнение + панель настроек -->
+  <div class="backdrop" id="backdrop"></div>
+
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Настройки">
+    <div class="drawer-head">
+      <h2>Настройки</h2>
+      <button class="icon-btn" id="closeSettings" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+
+      <section class="sec">
+        <h3>Тема оформления</h3>
+        <div class="themes" id="themes"></div>
+      </section>
+
+      <section class="sec">
+        <h3>Шрифт</h3>
+        <div class="fonts" id="fonts"></div>
+      </section>
+
+      <section class="sec">
+        <h3>Расписание</h3>
+
+        <div class="field">
+          <label for="startInput">Начало первого урока</label>
+          <input type="time" id="startInput" class="time-input">
+        </div>
+
+        <div class="field">
+          <label>Количество уроков</label>
+          <div class="stepper" data-key="lessons" data-min="1" data-max="12" data-step="1">
+            <button type="button" data-d="-1" aria-label="Меньше">−</button>
+            <input type="number" inputmode="numeric">
+            <button type="button" data-d="1" aria-label="Больше">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Длительность урока, мин</label>
+          <div class="stepper" data-key="lessonDur" data-min="5" data-max="180" data-step="5">
+            <button type="button" data-d="-1" aria-label="Меньше">−</button>
+            <input type="number" inputmode="numeric">
+            <button type="button" data-d="1" aria-label="Больше">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Перемена, мин</label>
+          <div class="stepper" data-key="breakDur" data-min="0" data-max="90" data-step="1">
+            <button type="button" data-d="-1" aria-label="Меньше">−</button>
+            <input type="number" inputmode="numeric">
+            <button type="button" data-d="1" aria-label="Больше">+</button>
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <span>Свои перемены для каждого урока</span>
+          <span class="switch">
+            <input type="checkbox" id="individual">
+            <i></i>
+          </span>
+        </label>
+
+        <div class="collapse" id="breaksWrap">
+          <div class="collapse-inner">
+            <div class="breaks" id="breaksList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Обои</h3>
+        <div class="wp-preview" id="wpPreview"><span>Нет изображения</span></div>
+
+        <div class="btn-row">
+          <label class="btn primary" for="wpInput">Выбрать из галереи</label>
+          <input type="file" id="wpInput" accept="image/*" hidden>
+          <button class="btn" id="wpRemove" type="button">Убрать</button>
+        </div>
+
+        <div class="field range">
+          <label for="blurRange">Размытие <b id="blurVal">0</b></label>
+          <input type="range" id="blurRange" min="0" max="24" step="1">
+        </div>
+        <div class="field range">
+          <label for="dimRange">Затемнение <b id="dimVal">0</b>%</label>
+          <input type="range" id="dimRange" min="0" max="85" step="1">
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Анимации</h3>
+
+        <label class="switch-row">
+          <span>Заставка при входе</span>
+          <span class="switch">
+            <input type="checkbox" id="optIntro">
+            <i></i>
+          </span>
+        </label>
+
+        <label class="switch-row">
+          <span>Эффекты в конце урока и перемены</span>
+          <span class="switch">
+            <input type="checkbox" id="optFx">
+            <i></i>
+          </span>
+        </label>
+
+        <p class="hint">Посмотреть эффекты, не дожидаясь звонка:</p>
+        <div class="btn-grid">
+          <button class="btn sm" type="button" data-fx="lessonEnd">Конец урока</button>
+          <button class="btn sm" type="button" data-fx="breakEnd">Конец перемены</button>
+          <button class="btn sm" type="button" data-fx="dayEnd">Конец дня</button>
+        </div>
+        <button class="btn wide" id="replayIntro" type="button" style="margin-top:8px">Показать заставку</button>
+      </section>
+
+      <section class="sec">
+        <button class="btn danger wide" id="resetBtn" type="button">Сбросить все настройки</button>
+      </section>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
