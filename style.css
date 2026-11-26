@@ -61,6 +61,7 @@
 
 /* ========== База ========== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
 html { color-scheme: dark; }
 [data-theme="light"], [data-theme="sakura"] { color-scheme: light; }
 html.intro:not(.ready) { overflow: hidden; }
@@ -72,6 +73,7 @@ body {
   transition: background-color .6s ease, color .6s ease;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -163,14 +165,24 @@ html.intro .splash { display: grid; }
 /* ========== Каркас ========== */
 .app {
   max-width: 1150px; margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top)) 20px 32px;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
 }
 .top {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 4px 18px;
   animation: fadeDown .7s var(--ease) both;
 }
+.clock-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .clock { font-size: 1.15rem; font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums lining-nums; color: var(--muted); }
+.net {
+  padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600;
+  color: #ffb454; background: rgba(255,180,84,.14); border: 1px solid rgba(255,180,84,.4);
+  animation: fadeDown .4s var(--ease) both;
+}
 .actions { display: flex; gap: 10px; }
 
 /* Анимации входа ждут, пока уйдёт заставка */
@@ -189,6 +201,7 @@ html:not(.ready) .row { animation-play-state: paused; }
 .icon-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
 .icon-btn:active { transform: scale(.92); }
 #openSettings:hover svg { animation: spin 1.2s var(--ease); }
+#installTop { color: var(--accent); animation: fadeDown .5s var(--ease) both; }
 @keyframes spin { to { transform: rotate(180deg); } }
 
 .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; align-items: start; }
@@ -362,12 +375,16 @@ html:not(.ready) .row { animation-play-state: paused; }
   transition: transform .5s var(--ease), visibility 0s .5s, background-color .5s;
   display: flex; flex-direction: column;
   will-change: transform;
+  padding-top: env(safe-area-inset-top);
 }
 .drawer.open { transform: none; visibility: visible; transition: transform .5s var(--ease), visibility 0s, background-color .5s; }
 
 .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px 12px; }
 .drawer-head h2 { font-size: 1.3rem; }
-.drawer-body { overflow-y: auto; padding: 4px 22px 28px; overscroll-behavior: contain; }
+.drawer-body {
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px 22px max(28px, env(safe-area-inset-bottom));
+}
 .drawer-body::-webkit-scrollbar { width: 6px; }
 .drawer-body::-webkit-scrollbar-thumb { background: var(--track); border-radius: 3px; }
 
@@ -382,6 +399,7 @@ html:not(.ready) .row { animation-play-state: paused; }
 .drawer.open .sec:nth-child(4) { animation-delay: .21s; }
 .drawer.open .sec:nth-child(5) { animation-delay: .26s; }
 .drawer.open .sec:nth-child(6) { animation-delay: .31s; }
+.drawer.open .sec:nth-child(7) { animation-delay: .36s; }
 
 /* Темы */
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -477,7 +495,7 @@ html:not(.ready) .row { animation-play-state: paused; }
 
 .btn-row { display: flex; gap: 10px; margin-bottom: 16px; }
 .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.hint { font-size: .82rem; color: var(--muted); margin: 14px 0 8px; }
+.hint { font-size: .82rem; color: var(--muted); margin: 14px 0 8px; line-height: 1.45; }
 .btn {
   flex: 1; text-align: center; padding: 12px 14px; border-radius: 14px; font-weight: 600; font-size: .92rem;
   background: var(--track); border: 1px solid var(--border); display: inline-block; cursor: pointer;
@@ -506,12 +524,30 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card-solid); cursor: pointer; }
 input[type="range"]:disabled { opacity: .35; }
 
+/* Статус приложения */
+.app-status {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px; margin-bottom: 12px;
+  border-radius: 16px; background: var(--track); border: 1px solid var(--border);
+}
+.app-status .dot {
+  width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none;
+  background: var(--muted); transition: background-color .4s;
+}
+.app-status b { display: block; font-size: .95rem; }
+.app-status small { display: block; margin-top: 3px; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.app-status[data-mode="ok"] .dot { background: #3ddc97; animation: dotPulse 2.2s ease-out infinite; }
+.app-status[data-mode="wait"] .dot { background: #ffb454; animation: dotBlink .8s ease-in-out infinite alternate; }
+.app-status[data-mode="bad"] .dot { background: #ff6b6b; }
+@keyframes dotPulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,151,.6); } 100% { box-shadow: 0 0 0 10px rgba(61,220,151,0); } }
+@keyframes dotBlink { from { opacity: .35; } to { opacity: 1; } }
+
 /* Уведомление */
 .toast {
-  position: fixed; left: 50%; bottom: 28px; z-index: 60;
+  position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); z-index: 90;
   transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
   background: var(--card-solid); border: 1px solid var(--border); color: var(--text);
   padding: 12px 20px; border-radius: 14px; box-shadow: var(--shadow); font-size: .92rem;
+  max-width: 90vw; text-align: center;
   transition: transform .4s var(--ease), opacity .4s;
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
@@ -524,10 +560,10 @@ input[type="range"]:disabled { opacity: .35; }
 /* ========== Адаптив ========== */
 @media (max-width: 860px) {
   .grid { grid-template-columns: 1fr; }
-  .app { padding-inline: 14px; }
 }
 @media (max-width: 420px) {
   .alert-card { padding: 26px 24px 32px; }
+  .clock { font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

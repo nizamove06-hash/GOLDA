@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Таймер до конца урока и перемены">
   <title>Таймер уроков</title>
+
+  <!-- Приложение -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Уроки">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
   <!-- Тема и заставка применяются до отрисовки, чтобы не было мигания -->
   <script>
@@ -76,8 +85,14 @@
 
   <main class="app">
     <header class="top">
-      <div class="clock" id="clock">00:00:00</div>
+      <div class="clock-wrap">
+        <div class="clock" id="clock">00:00:00</div>
+        <span class="net" id="net" hidden>Офлайн</span>
+      </div>
       <div class="actions">
+        <button class="icon-btn" id="installTop" title="Установить приложение" aria-label="Установить приложение" hidden>
+          <svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+        </button>
         <button class="icon-btn" id="fsBtn" title="Полный экран" aria-label="Полный экран">
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
@@ -239,6 +254,22 @@
           <button class="btn sm" type="button" data-fx="dayEnd">Конец дня</button>
         </div>
         <button class="btn wide" id="replayIntro" type="button" style="margin-top:8px">Показать заставку</button>
+      </section>
+
+      <section class="sec">
+        <h3>Приложение</h3>
+
+        <div class="app-status" id="appStatus" data-mode="wait">
+          <span class="dot"></span>
+          <div>
+            <b id="appTitle">Проверка…</b>
+            <small id="appText"></small>
+          </div>
+        </div>
+
+        <button class="btn primary wide" id="installBtn" type="button" hidden>Установить приложение</button>
+        <p class="hint" id="installHint" hidden></p>
+        <button class="btn wide" id="updateBtn" type="button" style="margin-top:8px">Обновить и очистить кэш</button>
       </section>
 
       <section class="sec">
